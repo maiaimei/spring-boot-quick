@@ -37,8 +37,8 @@
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
     <dependency>
-      <groupId>cn.maiaimei.spring</groupId>
-      <artifactId>spring-boot-quick-constants</artifactId>
+      <groupId>cn.maiaimei.commons</groupId>
+      <artifactId>commons-constants</artifactId>
     </dependency>
   </dependencies>
 

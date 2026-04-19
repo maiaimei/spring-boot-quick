@@ -1,7 +1,7 @@
 package cn.maiaimei.spring.quick.web.config;
 
-import cn.maiaimei.spring.quick.constants.DateFormatConstants;
-import cn.maiaimei.spring.quick.constants.TimeZoneConstants;
+import cn.maiaimei.commons.constants.DateFormatConstants;
+import cn.maiaimei.commons.constants.TimeZoneConstants;
 import java.text.SimpleDateFormat;
 import java.util.TimeZone;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;

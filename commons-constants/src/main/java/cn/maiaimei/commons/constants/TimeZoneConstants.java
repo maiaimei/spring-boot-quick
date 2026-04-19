@@ -1,4 +1,4 @@
-package cn.maiaimei.spring.quick.constants;
+package cn.maiaimei.commons.constants;
 
 public interface TimeZoneConstants {
 
