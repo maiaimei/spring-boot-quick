@@ -4,11 +4,10 @@
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.0.5</version>
+    <groupId>cn.maiaimei.spring</groupId>
+    <artifactId>parent-spring-boot-starter</artifactId>
+    <version>1.0-SNAPSHOT</version>
   </parent>
-  <groupId>cn.maiaimei.spring</groupId>
   <artifactId>web-spring-boot-starter</artifactId>
   <version>1.0-SNAPSHOT</version>
 
@@ -18,19 +17,7 @@
     <maven.compiler.target>${java.version}</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
-
-  <dependencyManagement>
-    <dependencies>
-      <dependency>
-        <groupId>cn.maiaimei.spring</groupId>
-        <artifactId>spring-boot-quick-dependencies</artifactId>
-        <version>1.0-SNAPSHOT</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
-    </dependencies>
-  </dependencyManagement>
-
+  
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
