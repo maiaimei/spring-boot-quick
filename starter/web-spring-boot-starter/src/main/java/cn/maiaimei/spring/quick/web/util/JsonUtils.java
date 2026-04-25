@@ -10,68 +10,68 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * JSON工具类
+ * JSON utility class
  */
 @Component
 public class JsonUtils {
 
   /**
-   * ObjectMapper对象
+   * ObjectMapper instance
    */
   @Getter
   private static ObjectMapper objectMapper;
 
   /**
-   * 将对象转换为JSON字符串
+   * Convert object to JSON string
    *
-   * @param obj 要转换的对象
-   * @return JSON字符串
+   * @param obj object to convert
+   * @return JSON string
    */
   public static String toJson(Object obj) {
     return objectMapper.writeValueAsString(obj);
   }
 
   /**
-   * 将对象转换为格式化的JSON字符串
+   * Convert object to formatted JSON string
    *
-   * @param obj 要转换的对象
-   * @return 格式化的JSON字符串
+   * @param obj object to convert
+   * @return formatted JSON string
    */
   public static String toPrettyJson(Object obj) {
     return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(obj);
   }
 
   /**
-   * 将JSON字符串转换为指定类型的对象
+   * Convert JSON string to object of specified type
    *
-   * @param json  JSON字符串
-   * @param clazz 目标类型
-   * @param <T>   泛型类型
-   * @return 转换后的对象
+   * @param json  JSON string
+   * @param clazz target type
+   * @param <T>   generic type
+   * @return converted object
    */
   public static <T> T fromJson(String json, Class<T> clazz) {
     return objectMapper.readValue(json, clazz);
   }
 
   /**
-   * 将JSON字符串转换为指定类型引用的对象
+   * Convert JSON string to object of specified type reference
    *
-   * @param json         JSON字符串
-   * @param valueTypeRef 类型引用
-   * @param <T>          泛型类型
-   * @return 转换后的对象
+   * @param json         JSON string
+   * @param valueTypeRef type reference
+   * @param <T>          generic type
+   * @return converted object
    */
   public static <T> T fromJson(String json, TypeReference<T> valueTypeRef) {
     return objectMapper.readValue(json, valueTypeRef);
   }
 
   /**
-   * 将JSON字符串转换为List对象
+   * Convert JSON string to List object
    *
-   * @param json  JSON字符串
-   * @param clazz 列表中元素的类型
-   * @param <T>   泛型类型
-   * @return List对象
+   * @param json  JSON string
+   * @param clazz element type in the list
+   * @param <T>   generic type
+   * @return List object
    */
   public static <T> List<T> fromJsonToList(String json, Class<T> clazz) {
     return objectMapper.readValue(json,
@@ -79,10 +79,10 @@ public class JsonUtils {
   }
 
   /**
-   * 将JSON字符串转换为Map对象
+   * Convert JSON string to Map object
    *
-   * @param json JSON字符串
-   * @return Map对象
+   * @param json JSON string
+   * @return Map object
    */
   public static Map<String, Object> fromJsonToMap(String json) {
     return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {
@@ -90,10 +90,10 @@ public class JsonUtils {
   }
 
   /**
-   * 验证JSON字符串是否有效
+   * Validate if JSON string is valid
    *
-   * @param json JSON字符串
-   * @return 是否有效
+   * @param json JSON string
+   * @return whether valid
    */
   public static boolean isValidJson(String json) {
     try {
@@ -105,19 +105,19 @@ public class JsonUtils {
   }
 
   /**
-   * 将JSON字符串转换为JsonNode对象
+   * Convert JSON string to JsonNode object
    *
-   * @param json JSON字符串
-   * @return JsonNode对象
+   * @param json JSON string
+   * @return JsonNode object
    */
   public static JsonNode readTree(String json) {
     return objectMapper.readTree(json);
   }
 
   /**
-   * 设置ObjectMapper对象
+   * Set ObjectMapper instance
    *
-   * @param objectMapper ObjectMapper对象
+   * @param objectMapper ObjectMapper instance
    */
   @Autowired
   public void setObjectMapper(ObjectMapper objectMapper) {

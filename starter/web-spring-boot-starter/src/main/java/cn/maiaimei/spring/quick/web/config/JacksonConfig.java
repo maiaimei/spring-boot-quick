@@ -22,30 +22,30 @@ import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.ser.std.ToStringSerializer;
 
 /**
- * Jackson 配置类
+ * Jackson configuration class
  */
 @Configuration
 public class JacksonConfig {
 
   /**
-   * 创建 JsonMapperBuilderCustomizer
+   * Create JsonMapperBuilderCustomizer
    *
    * @return JsonMapperBuilderCustomizer
    */
   @Bean
   public JsonMapperBuilderCustomizer jacksonCustomizer() {
     return builder -> {
-      // 注册自定义模块
+      // Register custom modules
       builder.addModule(numberModule());
       builder.addModule(javaTimeModule());
 
-      // 全局配置 - 日期时间处理
+      // Global configuration - date/time handling
       builder.disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS);
       builder.disable(DateTimeFeature.WRITE_DURATIONS_AS_TIMESTAMPS);
-      // 全局配置 - 忽略未知字段
+      // Global configuration - ignore unknown properties
       builder.disable(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES);
 
-      // 全局配置 - 忽略 null 值
+      // Global configuration - ignore null values
       builder.changeDefaultPropertyInclusion(incl ->
           incl.withValueInclusion(JsonInclude.Include.NON_NULL)
       );
@@ -53,24 +53,24 @@ public class JacksonConfig {
   }
 
   /**
-   * 创建 JavaTimeModule 模块
+   * Create JavaTimeModule module
    *
-   * @return JavaTimeModule 模块
+   * @return JavaTimeModule module
    */
   private SimpleModule javaTimeModule() {
     SimpleModule javaTimeModule = new SimpleModule();
 
-    // LocalDateTime 序列化/反序列化配置
+    // LocalDateTime serialization/deserialization configuration
     DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(DateFormatConstants.UTC_DATE_TIME_WITH_MILLIS);
     javaTimeModule.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer(dateTimeFormatter));
     javaTimeModule.addDeserializer(LocalDateTime.class, new LocalDateTimeDeserializer(dateTimeFormatter));
 
-    // LocalDate 序列化/反序列化配置
+    // LocalDate serialization/deserialization configuration
     DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern(DateFormatConstants.DATE);
     javaTimeModule.addSerializer(LocalDate.class, new LocalDateSerializer(dateFormatter));
     javaTimeModule.addDeserializer(LocalDate.class, new LocalDateDeserializer(dateFormatter));
 
-    // LocalTime 序列化/反序列化配置
+    // LocalTime serialization/deserialization configuration
     DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern(DateFormatConstants.TIME_ONLY);
     javaTimeModule.addSerializer(LocalTime.class, new LocalTimeSerializer(timeFormatter));
     javaTimeModule.addDeserializer(LocalTime.class, new LocalTimeDeserializer(timeFormatter));
@@ -79,18 +79,18 @@ public class JacksonConfig {
   }
 
   /**
-   * 创建 NumberModule 模块
+   * Create NumberModule module
    *
-   * @return NumberModule 模块
+   * @return NumberModule module
    */
   private SimpleModule numberModule() {
     SimpleModule simpleModule = new SimpleModule();
 
-    // Long 转 String（序列化），避免前端精度丢失
+    // Long to String (serialization) to avoid precision loss in frontend
     simpleModule.addSerializer(Long.class, ToStringSerializer.instance);
     simpleModule.addSerializer(Long.TYPE, ToStringSerializer.instance);
 
-    // BigDecimal 转 String（序列化），保持精度
+    // BigDecimal to String (serialization) to maintain precision
     simpleModule.addSerializer(BigDecimal.class, ToStringSerializer.instance);
 
     return simpleModule;
