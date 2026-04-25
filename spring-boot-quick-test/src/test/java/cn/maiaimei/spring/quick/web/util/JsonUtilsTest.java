@@ -32,8 +32,7 @@ public class JsonUtilsTest {
   public void testFromJson() {
     String json = "{\"id\":1,\"name\":\"John Doe\"}";
     User user = JsonUtils.fromJson(json, User.class);
-    log.info("user id: {}", user.getId());
-    log.info("user name: {}", user.getName());
+    log.info("user id: {}, name: {}", user.getId(), user.getName());
   }
 
   @Data
