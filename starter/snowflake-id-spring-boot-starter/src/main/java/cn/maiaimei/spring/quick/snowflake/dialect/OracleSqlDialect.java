@@ -31,4 +31,34 @@ public class OracleSqlDialect implements SqlDialect {
         END;
         """.formatted(tableName, tableName, tableName, tableName, tableName);
   }
+
+  @Override
+  public String findAvailableWorkerSql(String tableName) {
+    return """
+        SELECT * FROM (
+            SELECT dc.id as datacenter_id, w.worker_id
+            FROM (SELECT 0 as id FROM dual UNION SELECT 1 FROM dual UNION SELECT 2 FROM dual UNION SELECT 3 FROM dual UNION SELECT 4 FROM dual
+                  UNION SELECT 5 FROM dual UNION SELECT 6 FROM dual UNION SELECT 7 FROM dual UNION SELECT 8 FROM dual UNION SELECT 9 FROM dual
+                  UNION SELECT 10 FROM dual UNION SELECT 11 FROM dual UNION SELECT 12 FROM dual UNION SELECT 13 FROM dual UNION SELECT 14 FROM dual
+                  UNION SELECT 15 FROM dual UNION SELECT 16 FROM dual UNION SELECT 17 FROM dual UNION SELECT 18 FROM dual UNION SELECT 19 FROM dual
+                  UNION SELECT 20 FROM dual UNION SELECT 21 FROM dual UNION SELECT 22 FROM dual UNION SELECT 23 FROM dual UNION SELECT 24 FROM dual
+                  UNION SELECT 25 FROM dual UNION SELECT 26 FROM dual UNION SELECT 27 FROM dual UNION SELECT 28 FROM dual UNION SELECT 29 FROM dual
+                  UNION SELECT 30 FROM dual UNION SELECT 31 FROM dual) dc
+            CROSS JOIN (SELECT 0 as worker_id FROM dual UNION SELECT 1 FROM dual UNION SELECT 2 FROM dual UNION SELECT 3 FROM dual UNION SELECT 4 FROM dual
+                       UNION SELECT 5 FROM dual UNION SELECT 6 FROM dual UNION SELECT 7 FROM dual UNION SELECT 8 FROM dual UNION SELECT 9 FROM dual
+                       UNION SELECT 10 FROM dual UNION SELECT 11 FROM dual UNION SELECT 12 FROM dual UNION SELECT 13 FROM dual UNION SELECT 14 FROM dual
+                       UNION SELECT 15 FROM dual UNION SELECT 16 FROM dual UNION SELECT 17 FROM dual UNION SELECT 18 FROM dual UNION SELECT 19 FROM dual
+                       UNION SELECT 20 FROM dual UNION SELECT 21 FROM dual UNION SELECT 22 FROM dual UNION SELECT 23 FROM dual UNION SELECT 24 FROM dual
+                       UNION SELECT 25 FROM dual UNION SELECT 26 FROM dual UNION SELECT 27 FROM dual UNION SELECT 28 FROM dual UNION SELECT 29 FROM dual
+                       UNION SELECT 30 FROM dual UNION SELECT 31 FROM dual) w
+            WHERE NOT EXISTS (
+                SELECT 1 FROM %s swa
+                WHERE swa.datacenter_id = dc.id
+                AND swa.worker_id = w.worker_id
+                AND swa.status = 'ACTIVE'
+            )
+            ORDER BY dc.id, w.worker_id
+        ) WHERE ROWNUM = 1
+        """.formatted(tableName);
+  }
 }

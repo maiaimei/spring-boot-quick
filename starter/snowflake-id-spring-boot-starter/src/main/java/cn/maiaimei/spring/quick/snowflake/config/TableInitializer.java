@@ -33,6 +33,8 @@ public class TableInitializer {
    */
   private final String customCreateTableSql;
 
+  private final String customFindAvailableWorkerSql;
+
   /**
    * Constructor for Table Initializer.
    *
@@ -42,11 +44,12 @@ public class TableInitializer {
    * @param customCreateTableSql Custom create table SQL
    */
   public TableInitializer(JdbcTemplate jdbcTemplate, String tableName,
-      DatabaseType databaseType, String customCreateTableSql) {
+      DatabaseType databaseType, String customCreateTableSql, String customFindAvailableWorkerSql) {
     this.jdbcTemplate = jdbcTemplate;
     this.tableName = tableName;
     this.databaseType = databaseType;
     this.customCreateTableSql = customCreateTableSql;
+    this.customFindAvailableWorkerSql = customFindAvailableWorkerSql;
   }
 
   /**
@@ -54,7 +57,8 @@ public class TableInitializer {
    */
   public void initialize() {
     try {
-      SqlDialect dialect = SqlDialectFactory.getDialect(databaseType, customCreateTableSql);
+      SqlDialect dialect = SqlDialectFactory.getDialect(databaseType, customCreateTableSql,
+          customFindAvailableWorkerSql);
       String sql = dialect.getCreateTableSql(tableName);
 
       log.info("Initializing snowflake worker allocation table with {} dialect", databaseType);

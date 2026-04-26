@@ -62,6 +62,11 @@ public class SnowflakeIdGeneratorProperties {
     private String customCreateTableSql;
 
     /**
+     * Custom SQL for finding available worker.
+     */
+    private String customFindAvailableWorkerSql;
+
+    /**
      * Heartbeat interval in milliseconds.
      */
     private long heartbeatIntervalMs = 30000;
