@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - configmap.yaml
+  - statefulset.yaml
+
+# Common labels
+commonLabels:
+  app.kubernetes.io/name: spring-boot-quick
+  app.kubernetes.io/version: 1.0.0
+
+# Patches for different environments
+patches:
+  # Override datacenter ID for different clusters
+  - target:
+      kind: ConfigMap
+      name: snowflake-config
+    patch: |-
+      - op: replace
+        path: /data/SNOWFLAKE_DATACENTER_ID
+        value: "1"  # Change this per cluster
