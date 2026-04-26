@@ -13,10 +13,11 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>
  * ID format (64 bits):
  * - Timestamp (41 bits): milliseconds since custom epoch (~69 years)
- * - Machine ID (10 bits): datacenter (5 bits) + worker (5 bits), supports up to 1024 nodes
+ * - Datacenter ID (5 bits): supports up to 32 datacenters/clusters
+ * - Worker ID (5 bits): supports up to 32 workers/pods per datacenter
  * - Sequence (12 bits): sequence number per millisecond, supports up to 4096 IDs/ms
  * <p>
- * Total: 1 + 41 + 10 + 12 = 64 bits
+ * Total: 1 + 41 + 5 + 5 + 12 = 64 bits
  */
 public final class SnowflakeIdGenerator {
 
@@ -28,34 +29,48 @@ public final class SnowflakeIdGenerator {
   /**
    * Number of bits for each component
    */
-  private static final long MACHINE_ID_BITS = 10L;
+  private static final long DATACENTER_ID_BITS = 5L;
+  private static final long WORKER_ID_BITS = 5L;
   private static final long SEQUENCE_BITS = 12L;
 
   /**
    * Maximum values for each component
    */
-  private static final long MAX_MACHINE_ID = ~(-1L << MACHINE_ID_BITS);
+  private static final long MAX_DATACENTER_ID = ~(-1L << DATACENTER_ID_BITS);
+  private static final long MAX_WORKER_ID = ~(-1L << WORKER_ID_BITS);
   private static final long MAX_SEQUENCE = ~(-1L << SEQUENCE_BITS);
 
   /**
    * Bit shift amounts
    */
-  private static final long MACHINE_ID_SHIFT = SEQUENCE_BITS;
-  private static final long TIMESTAMP_SHIFT = SEQUENCE_BITS + MACHINE_ID_BITS;
+  private static final long WORKER_ID_SHIFT = SEQUENCE_BITS;
+  private static final long DATACENTER_ID_SHIFT = SEQUENCE_BITS + WORKER_ID_BITS;
+  private static final long TIMESTAMP_SHIFT = SEQUENCE_BITS + WORKER_ID_BITS + DATACENTER_ID_BITS;
+
+  /**
+   * Datacenter ID and Worker ID can be configured via system properties or environment variables.
+   * Defaults to 0 if not set.
+   */
+  private static final long DATACENTER_ID = Long.parseLong(
+      System.getProperty("snowflake.datacenter-id",
+          System.getenv("SNOWFLAKE_DATACENTER_ID") != null ? System.getenv("SNOWFLAKE_DATACENTER_ID") : "0"));
+  private static final long WORKER_ID = Long.parseLong(
+      System.getProperty("snowflake.worker-id",
+          System.getenv("SNOWFLAKE_WORKER_ID") != null ? System.getenv("SNOWFLAKE_WORKER_ID") : "0"));
 
   /**
    * Atomic counter for sequence number
    */
   private static final AtomicLong SEQUENCE = new AtomicLong(0);
-  
+
   /**
    * Last timestamp when ID was generated
    */
   private static volatile long lastTimestamp = -1L;
 
-  private static final long MACHINE_ID = Long.parseLong(
-      System.getProperty("snowflake.machine-id", "0"));
-
+  /**
+   * Private constructor to prevent instantiation.
+   */
   private SnowflakeIdGenerator() {
     throw new UnsupportedOperationException("Utility class cannot be instantiated");
   }
@@ -67,6 +82,7 @@ public final class SnowflakeIdGenerator {
    * @throws RuntimeException if clock moves backwards
    */
   public static BigDecimal nextId() {
+    // Get current timestamp
     long timestamp = System.currentTimeMillis();
 
     // Clock rollback detection
@@ -110,7 +126,8 @@ public final class SnowflakeIdGenerator {
 
       // Build the ID
       long id = ((timestamp - EPOCH) << TIMESTAMP_SHIFT)
-          | (MACHINE_ID << MACHINE_ID_SHIFT)
+          | (DATACENTER_ID << DATACENTER_ID_SHIFT)
+          | (WORKER_ID << WORKER_ID_SHIFT)
           | SEQUENCE.get();
 
       return new BigDecimal(id);
@@ -128,13 +145,23 @@ public final class SnowflakeIdGenerator {
   }
 
   /**
-   * Extracts machine ID from generated ID.
+   * Extracts datacenter ID from generated ID.
    *
    * @param id the generated ID
-   * @return machine ID
+   * @return datacenter ID
    */
-  public static long extractMachineId(long id) {
-    return (id >> MACHINE_ID_SHIFT) & MAX_MACHINE_ID;
+  public static long extractDatacenterId(long id) {
+    return (id >> DATACENTER_ID_SHIFT) & MAX_DATACENTER_ID;
+  }
+
+  /**
+   * Extracts worker ID from generated ID.
+   *
+   * @param id the generated ID
+   * @return worker ID
+   */
+  public static long extractWorkerId(long id) {
+    return (id >> WORKER_ID_SHIFT) & MAX_WORKER_ID;
   }
 
   /**
