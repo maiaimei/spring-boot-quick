@@ -12,8 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Utility class for generating unique IDs based on timestamp and sequence.
  * <p>
- * ID format: yyyyMMddHHmmssSSS + 5-digit sequence (e.g., 20240101120000000 +
- * 00001)
+ * ID format: yyyyMMddHHmmssSSS + 5-digit sequence (e.g., 20240101120000000 + 00001)
  */
 public final class IdGenerator {
 
@@ -30,7 +29,8 @@ public final class IdGenerator {
   /**
    * Date time formatter for formatting timestamps.
    */
-  private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(DateFormatConstants.DATE_TIME_WITH_MILLIS_WITHOUT_SEPARATOR);
+  private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(
+      DateFormatConstants.DATE_TIME_WITH_MILLIS_WITHOUT_SEPARATOR);
 
   /**
    * Atomic counter for generating sequential numbers.

@@ -61,9 +61,12 @@ public class JacksonConfig {
     SimpleModule javaTimeModule = new SimpleModule();
 
     // LocalDateTime serialization/deserialization configuration
-    DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(DateFormatConstants.UTC_DATE_TIME_WITH_MILLIS);
-    javaTimeModule.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer(dateTimeFormatter));
-    javaTimeModule.addDeserializer(LocalDateTime.class, new LocalDateTimeDeserializer(dateTimeFormatter));
+    DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(
+        DateFormatConstants.UTC_DATE_TIME_WITH_MILLIS);
+    javaTimeModule.addSerializer(LocalDateTime.class,
+        new LocalDateTimeSerializer(dateTimeFormatter));
+    javaTimeModule.addDeserializer(LocalDateTime.class,
+        new LocalDateTimeDeserializer(dateTimeFormatter));
 
     // LocalDate serialization/deserialization configuration
     DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern(DateFormatConstants.DATE);

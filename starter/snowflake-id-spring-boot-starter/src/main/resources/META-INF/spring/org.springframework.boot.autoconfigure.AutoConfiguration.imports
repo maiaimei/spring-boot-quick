@@ -1,0 +1,2 @@
+org.springframework.boot.autoconfigure.AutoConfiguration=\
+cn.maiaimei.spring.quick.snowflake.config.SnowflakeIdGeneratorAutoConfiguration

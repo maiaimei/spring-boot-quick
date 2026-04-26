@@ -1,4 +1,4 @@
-package cn.maiaimei.spring.quick.web.util;
+package cn.maiaimei.spring.quick.snowflake.util;
 
 import cn.maiaimei.common.core.constants.DateFormatConstants;
 import cn.maiaimei.common.core.exception.SystemException;
@@ -12,15 +12,14 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Utility class for generating unique IDs based on Snowflake algorithm.
  * <p>
- * ID format (64 bits):
- * - Timestamp (41 bits): milliseconds since custom epoch (~69 years)
- * - Datacenter ID (5 bits): supports up to 32 datacenters/clusters
- * - Worker ID (5 bits): supports up to 32 workers/pods per datacenter
- * - Sequence (12 bits): sequence number per millisecond, supports up to 4096 IDs/ms
+ * ID format (64 bits): - Timestamp (41 bits): milliseconds since custom epoch (~69 years) -
+ * Datacenter ID (5 bits): supports up to 32 datacenters/clusters - Worker ID (5 bits): supports up
+ * to 32 workers/pods per datacenter - Sequence (12 bits): sequence number per millisecond, supports
+ * up to 4096 IDs/ms
  * <p>
  * Total: 1 + 41 + 5 + 5 + 12 = 64 bits
  */
-public final class SnowflakeIdGenerator {
+public final class IdGenerator {
 
   /**
    * Custom epoch (2024-01-01 00:00:00 UTC)
@@ -54,10 +53,12 @@ public final class SnowflakeIdGenerator {
    */
   private static final long DATACENTER_ID = Long.parseLong(
       System.getProperty("snowflake.datacenter-id",
-          System.getenv("SNOWFLAKE_DATACENTER_ID") != null ? System.getenv("SNOWFLAKE_DATACENTER_ID") : "0"));
+          System.getenv("SNOWFLAKE_DATACENTER_ID") != null ? System.getenv(
+              "SNOWFLAKE_DATACENTER_ID") : "0"));
   private static final long WORKER_ID = Long.parseLong(
       System.getProperty("snowflake.worker-id",
-          System.getenv("SNOWFLAKE_WORKER_ID") != null ? System.getenv("SNOWFLAKE_WORKER_ID") : "0"));
+          System.getenv("SNOWFLAKE_WORKER_ID") != null ? System.getenv("SNOWFLAKE_WORKER_ID")
+              : "0"));
 
   /**
    * Atomic counter for sequence number
@@ -79,7 +80,7 @@ public final class SnowflakeIdGenerator {
   /**
    * Private constructor to prevent instantiation.
    */
-  private SnowflakeIdGenerator() {
+  private IdGenerator() {
     throw new UnsupportedOperationException("Utility class cannot be instantiated");
   }
 
@@ -89,7 +90,8 @@ public final class SnowflakeIdGenerator {
   private static void validateConfiguration() {
     if (DATACENTER_ID < 0 || DATACENTER_ID > MAX_DATACENTER_ID) {
       throw new IllegalArgumentException(
-          String.format("Datacenter ID must be between 0 and %d, got: %d", MAX_DATACENTER_ID, DATACENTER_ID));
+          String.format("Datacenter ID must be between 0 and %d, got: %d", MAX_DATACENTER_ID,
+              DATACENTER_ID));
     }
     if (WORKER_ID < 0 || WORKER_ID > MAX_WORKER_ID) {
       throw new IllegalArgumentException(
@@ -128,7 +130,7 @@ public final class SnowflakeIdGenerator {
       }
     }
 
-    synchronized (SnowflakeIdGenerator.class) {
+    synchronized (IdGenerator.class) {
       if (timestamp == lastTimestamp) {
         // Same millisecond, increment sequence
         long sequence = SEQUENCE.incrementAndGet();
@@ -206,7 +208,8 @@ public final class SnowflakeIdGenerator {
     return LocalDateTime.ofInstant(
         Instant.ofEpochMilli(timestamp),
         ZoneId.systemDefault()
-    ).format(DateTimeFormatter.ofPattern(DateFormatConstants.DATE_TIME_WITH_MILLIS_WITHOUT_SEPARATOR));
+    ).format(
+        DateTimeFormatter.ofPattern(DateFormatConstants.DATE_TIME_WITH_MILLIS_WITHOUT_SEPARATOR));
   }
 
   /**
