@@ -1,4 +1,4 @@
-package cn.maiaimei.commons.constants;
+package cn.maiaimei.common.core.constants;
 
 public interface DateFormatConstants {
 
