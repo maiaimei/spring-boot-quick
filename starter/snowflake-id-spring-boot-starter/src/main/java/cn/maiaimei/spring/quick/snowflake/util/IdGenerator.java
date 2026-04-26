@@ -48,17 +48,22 @@ public final class IdGenerator {
   private static final long TIMESTAMP_SHIFT = SEQUENCE_BITS + WORKER_ID_BITS + DATACENTER_ID_BITS;
 
   /**
-   * Datacenter ID and Worker ID can be configured via system properties or environment variables.
-   * Defaults to 0 if not set.
+   * Default Datacenter ID and Worker ID from system properties or environment variables.
    */
-  private static final long DATACENTER_ID = Long.parseLong(
+  private static final long DEFAULT_DATACENTER_ID = Long.parseLong(
       System.getProperty("snowflake.datacenter-id",
           System.getenv("SNOWFLAKE_DATACENTER_ID") != null ? System.getenv(
               "SNOWFLAKE_DATACENTER_ID") : "0"));
-  private static final long WORKER_ID = Long.parseLong(
+  private static final long DEFAULT_WORKER_ID = Long.parseLong(
       System.getProperty("snowflake.worker-id",
           System.getenv("SNOWFLAKE_WORKER_ID") != null ? System.getenv("SNOWFLAKE_WORKER_ID")
               : "0"));
+
+  /**
+   * Current Datacenter ID and Worker ID (can be overridden by managers).
+   */
+  private static volatile long datacenterId = DEFAULT_DATACENTER_ID;
+  private static volatile long workerId = DEFAULT_WORKER_ID;
 
   /**
    * Atomic counter for sequence number
@@ -74,7 +79,7 @@ public final class IdGenerator {
     Static initializer to validate configuration.
    */
   static {
-    validateConfiguration();
+    validateConfiguration(DEFAULT_DATACENTER_ID, DEFAULT_WORKER_ID);
   }
 
   /**
@@ -85,17 +90,31 @@ public final class IdGenerator {
   }
 
   /**
+   * Sets datacenter ID and worker ID dynamically. Can be called by managers to override default
+   * values.
+   *
+   * @param newDatacenterId the new datacenter ID
+   * @param newWorkerId     the new worker ID
+   * @throws IllegalArgumentException if values are out of valid range
+   */
+  public static void configure(long newDatacenterId, long newWorkerId) {
+    validateConfiguration(newDatacenterId, newWorkerId);
+    datacenterId = newDatacenterId;
+    workerId = newWorkerId;
+  }
+
+  /**
    * Validates datacenter and worker ID configuration.
    */
-  private static void validateConfiguration() {
-    if (DATACENTER_ID < 0 || DATACENTER_ID > MAX_DATACENTER_ID) {
+  private static void validateConfiguration(long dcId, long wkId) {
+    if (dcId < 0 || dcId > MAX_DATACENTER_ID) {
       throw new IllegalArgumentException(
           String.format("Datacenter ID must be between 0 and %d, got: %d", MAX_DATACENTER_ID,
-              DATACENTER_ID));
+              dcId));
     }
-    if (WORKER_ID < 0 || WORKER_ID > MAX_WORKER_ID) {
+    if (wkId < 0 || wkId > MAX_WORKER_ID) {
       throw new IllegalArgumentException(
-          String.format("Worker ID must be between 0 and %d, got: %d", MAX_WORKER_ID, WORKER_ID));
+          String.format("Worker ID must be between 0 and %d, got: %d", MAX_WORKER_ID, wkId));
     }
   }
 
@@ -150,8 +169,8 @@ public final class IdGenerator {
 
       // Build the ID
       long id = ((timestamp - EPOCH) << TIMESTAMP_SHIFT)
-          | (DATACENTER_ID << DATACENTER_ID_SHIFT)
-          | (WORKER_ID << WORKER_ID_SHIFT)
+          | (datacenterId << DATACENTER_ID_SHIFT)
+          | (workerId << WORKER_ID_SHIFT)
           | SEQUENCE.get();
 
       return new BigDecimal(id);
@@ -218,7 +237,7 @@ public final class IdGenerator {
    * @return datacenter ID
    */
   public static long getDatacenterId() {
-    return DATACENTER_ID;
+    return datacenterId;
   }
 
   /**
@@ -227,7 +246,25 @@ public final class IdGenerator {
    * @return worker ID
    */
   public static long getWorkerId() {
-    return WORKER_ID;
+    return workerId;
+  }
+
+  /**
+   * Gets default datacenter ID.
+   *
+   * @return default datacenter ID
+   */
+  public static long getDefaultDatacenterId() {
+    return DEFAULT_DATACENTER_ID;
+  }
+
+  /**
+   * Gets default worker ID.
+   *
+   * @return default worker ID
+   */
+  public static long getDefaultWorkerId() {
+    return DEFAULT_WORKER_ID;
   }
 
   /**
@@ -265,8 +302,8 @@ public final class IdGenerator {
   public static String getConfigInfo() {
     return String.format(
         "SnowflakeIdGenerator Config: datacenterId=%d/%d, workerId=%d/%d, sequence=%d, epoch=%d",
-        DATACENTER_ID, MAX_DATACENTER_ID,
-        WORKER_ID, MAX_WORKER_ID,
+        datacenterId, MAX_DATACENTER_ID,
+        workerId, MAX_WORKER_ID,
         MAX_SEQUENCE,
         EPOCH
     );

@@ -3,39 +3,59 @@ package cn.maiaimei.spring.quick.snowflake.manager;
 import cn.maiaimei.common.core.exception.SystemException;
 import cn.maiaimei.spring.quick.snowflake.config.TableInitializer;
 import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdGeneratorProperties;
+import cn.maiaimei.spring.quick.snowflake.util.IdGenerator;
 import jakarta.annotation.PreDestroy;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+/**
+ * Database Snowflake ID Manager.
+ */
 @Slf4j
-public class DatabaseSnowflakeIdManager implements ApplicationRunner, InitializingBean {
+public class DatabaseSnowflakeIdManager implements ApplicationRunner {
 
-  private static final AtomicLong SEQUENCE = new AtomicLong(0);
-  private static final long EPOCH = 1704067200000L;
-  private static final long DATACENTER_ID_BITS = 5L;
-  private static final long WORKER_ID_BITS = 5L;
-  private static final long SEQUENCE_BITS = 12L;
-  private static final long MAX_DATACENTER_ID = ~(-1L << DATACENTER_ID_BITS);
-  private static final long MAX_WORKER_ID = ~(-1L << WORKER_ID_BITS);
-  private static final long MAX_SEQUENCE = ~(-1L << SEQUENCE_BITS);
-  private static final long WORKER_ID_SHIFT = SEQUENCE_BITS;
-  private static final long DATACENTER_ID_SHIFT = SEQUENCE_BITS + WORKER_ID_BITS;
-  private static final long TIMESTAMP_SHIFT = SEQUENCE_BITS + WORKER_ID_BITS + DATACENTER_ID_BITS;
-  private static volatile long lastTimestamp = -1L;
+  /**
+   * JdbcTemplate.
+   */
   private final JdbcTemplate jdbcTemplate;
+
+  /**
+   * Snowflake ID Generator properties.
+   */
   private final SnowflakeIdGeneratorProperties properties;
+
+  /**
+   * Application name.
+   */
   private final String applicationName;
+
+  /**
+   * Instance ID.
+   */
   private final String instanceId;
+
+  /**
+   * Datacenter ID.
+   */
   private volatile Long datacenterId;
+
+  /**
+   * Worker ID.
+   */
   private volatile Long workerId;
 
+  /**
+   * Constructor for Database Snowflake ID Manager.
+   *
+   * @param jdbcTemplate    JdbcTemplate
+   * @param properties      Snowflake ID Generator properties
+   * @param applicationName Application name
+   */
   public DatabaseSnowflakeIdManager(
       JdbcTemplate jdbcTemplate,
       SnowflakeIdGeneratorProperties properties,
@@ -46,24 +66,38 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner, Initializi
     this.instanceId = UUID.randomUUID().toString();
   }
 
+  /**
+   * Initialize Snowflake ID Manager.
+   *
+   * @param args Application arguments
+   */
   @Override
-  public void afterPropertiesSet() {
+  public void run(ApplicationArguments args) {
+    initializeTable();
+    allocateWorkerIds();
+    IdGenerator.configure(datacenterId, workerId);
+    log.info("Snowflake ID Manager initialized: datacenterId={}, workerId={}, instanceId={}",
+        datacenterId, workerId, instanceId);
+  }
+
+  /**
+   * Initialize snowflake worker allocation table.
+   */
+  private void initializeTable() {
     if (properties.getDatabase().isAutoCreateTable()) {
       TableInitializer initializer = new TableInitializer(
           jdbcTemplate,
-          properties.getDatabase().getTableName()
+          properties.getDatabase().getTableName(),
+          properties.getDatabase().getDatabaseType(),
+          properties.getDatabase().getCustomCreateTableSql()
       );
       initializer.initialize();
     }
   }
 
-  @Override
-  public void run(ApplicationArguments args) {
-    allocateWorkerIds();
-    log.info("Snowflake ID Manager initialized: datacenterId={}, workerId={}, instanceId={}",
-        datacenterId, workerId, instanceId);
-  }
-
+  /**
+   * Allocate worker IDs.
+   */
   private void allocateWorkerIds() {
     try {
       String selectSql = String.format(
@@ -74,8 +108,9 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner, Initializi
       var result = jdbcTemplate.queryForMap(selectSql, applicationName, instanceId);
 
       if (!result.isEmpty()) {
-        this.datacenterId = ((Number) result.get("datacenter_id")).longValue();
-        this.workerId = ((Number) result.get("worker_id")).longValue();
+        this.datacenterId = ((Number) Objects.requireNonNull(
+            result.get("datacenter_id"))).longValue();
+        this.workerId = ((Number) Objects.requireNonNull(result.get("worker_id"))).longValue();
         updateHeartbeat();
         log.info("Reused existing worker allocation");
       } else {
@@ -86,6 +121,9 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner, Initializi
     }
   }
 
+  /**
+   * Allocate new worker IDs.
+   */
   private void allocateNewWorkerIds() {
     String findAvailableSql = """
         SELECT dc.id as datacenter_id, w.worker_id
@@ -105,7 +143,7 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner, Initializi
                    UNION SELECT 30 UNION SELECT 31) w
         WHERE NOT EXISTS (
             SELECT 1 FROM %s swa
-            WHERE swa.datacenter_id = dc.id 
+            WHERE swa.datacenter_id = dc.id
             AND swa.worker_id = w.worker_id
             AND swa.status = 'ACTIVE'
         )
@@ -116,8 +154,9 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner, Initializi
     try {
       String querySql = String.format(findAvailableSql, properties.getDatabase().getTableName());
       var result = jdbcTemplate.queryForMap(querySql);
-      this.datacenterId = ((Number) result.get("datacenter_id")).longValue();
-      this.workerId = ((Number) result.get("worker_id")).longValue();
+      this.datacenterId = ((Number) Objects.requireNonNull(
+          result.get("datacenter_id"))).longValue();
+      this.workerId = ((Number) Objects.requireNonNull(result.get("worker_id"))).longValue();
 
       String insertSql = String.format(
           "INSERT INTO %s (application_name, instance_id, datacenter_id, worker_id, status, last_heartbeat) VALUES (?, ?, ?, ?, 'ACTIVE', ?)",
@@ -132,6 +171,9 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner, Initializi
     }
   }
 
+  /**
+   * Update heartbeat.
+   */
   private void updateHeartbeat() {
     String sql = String.format(
         "UPDATE %s SET last_heartbeat = ? WHERE instance_id = ?",
@@ -140,6 +182,9 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner, Initializi
     jdbcTemplate.update(sql, LocalDateTime.now(), instanceId);
   }
 
+  /**
+   * Release worker IDs.
+   */
   @PreDestroy
   public void releaseWorkerIds() {
     try {
@@ -154,61 +199,4 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner, Initializi
     }
   }
 
-  public BigDecimal nextId() {
-    long timestamp = System.currentTimeMillis();
-
-    if (timestamp < lastTimestamp) {
-      long offset = lastTimestamp - timestamp;
-      if (offset <= 5) {
-        try {
-          Thread.sleep(offset << 1);
-        } catch (InterruptedException e) {
-          Thread.currentThread().interrupt();
-        }
-        timestamp = System.currentTimeMillis();
-        if (timestamp < lastTimestamp) {
-          throw new SystemException("Clock moved backwards. Refusing to generate ID for "
-              + offset + " milliseconds");
-        }
-      } else {
-        throw new SystemException("Clock moved backwards. Refusing to generate ID for "
-            + offset + " milliseconds");
-      }
-    }
-
-    synchronized (DatabaseSnowflakeIdManager.class) {
-      if (timestamp == lastTimestamp) {
-        long sequence = SEQUENCE.incrementAndGet();
-        if (sequence > MAX_SEQUENCE) {
-          do {
-            timestamp = System.currentTimeMillis();
-          } while (timestamp <= lastTimestamp);
-          SEQUENCE.set(0);
-        }
-      } else {
-        SEQUENCE.set(0);
-      }
-
-      lastTimestamp = timestamp;
-
-      long id = ((timestamp - EPOCH) << TIMESTAMP_SHIFT)
-          | (datacenterId << DATACENTER_ID_SHIFT)
-          | (workerId << WORKER_ID_SHIFT)
-          | SEQUENCE.get();
-
-      return new BigDecimal(id);
-    }
-  }
-
-  public Long getDatacenterId() {
-    return datacenterId;
-  }
-
-  public Long getWorkerId() {
-    return workerId;
-  }
-
-  public String getInstanceId() {
-    return instanceId;
-  }
 }
