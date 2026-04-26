@@ -1,4 +1,8 @@
-# Quick Start
+# Snowflake ID Generator K8s Deployment Guide
+
+## Overview
+
+This directory contains Kubernetes deployment configurations for the Snowflake ID Generator with datacenter and worker ID support.
 
 ```
 ┌─────────────────────────────────────────────────┐
@@ -29,11 +33,17 @@
 
 ```
 
-# Snowflake ID Generator K8s Deployment Guide
+为什么推荐StatefulSet而不是Deployment？
 
-## Overview
+StatefulSet提供稳定的网络标识和持久化存储，适合需要唯一标识的应用，如Snowflake ID Generator。每个Pod在StatefulSet中都有一个唯一的名称和稳定的网络标识，这使得分配worker
+ID变得简单和可靠。而Deployment则更适合无状态应用，无法保证Pod的顺序和稳定性，不适合需要唯一标识的场景。
 
-This directory contains Kubernetes deployment configurations for the Snowflake ID Generator with datacenter and worker ID support.
+| 特性         | StatefulSet ✅                 | Deployment                     |
+|------------|-------------------------------|--------------------------------|
+| Pod命名      | 稳定: `app-0`, `app-1`, `app-2` | 随机: `app-abc123`, `app-def456` |
+| WorkerId分配 | 自动: 通过Pod序号                   | 手动: 需要为每个Pod单独设置               |
+| 启动顺序       | 有序: `0→1→2`                   | 无序: 同时启动                       |
+| 适用场景       | 有状态服务（如ID生成器）                 | 无状态服务                          |
 
 ## Configuration Methods
 
