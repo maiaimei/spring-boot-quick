@@ -68,11 +68,29 @@ public final class SnowflakeIdGenerator {
    */
   private static volatile long lastTimestamp = -1L;
 
+  static {
+    validateConfiguration();
+  }
+
   /**
    * Private constructor to prevent instantiation.
    */
   private SnowflakeIdGenerator() {
     throw new UnsupportedOperationException("Utility class cannot be instantiated");
+  }
+
+  /**
+   * Validates datacenter and worker ID configuration.
+   */
+  private static void validateConfiguration() {
+    if (DATACENTER_ID < 0 || DATACENTER_ID > MAX_DATACENTER_ID) {
+      throw new IllegalArgumentException(
+          String.format("Datacenter ID must be between 0 and %d, got: %d", MAX_DATACENTER_ID, DATACENTER_ID));
+    }
+    if (WORKER_ID < 0 || WORKER_ID > MAX_WORKER_ID) {
+      throw new IllegalArgumentException(
+          String.format("Worker ID must be between 0 and %d, got: %d", MAX_WORKER_ID, WORKER_ID));
+    }
   }
 
   /**
@@ -106,7 +124,7 @@ public final class SnowflakeIdGenerator {
       }
     }
 
-    synchronized (IdGenerator.class) {
+    synchronized (SnowflakeIdGenerator.class) {
       if (timestamp == lastTimestamp) {
         // Same millisecond, increment sequence
         long sequence = SEQUENCE.incrementAndGet();
@@ -186,4 +204,65 @@ public final class SnowflakeIdGenerator {
         ZoneId.systemDefault()
     ).format(DateTimeFormatter.ofPattern(DateFormatConstants.DATE_TIME_WITH_MILLIS_WITHOUT_SEPARATOR));
   }
+
+  /**
+   * Gets current datacenter ID.
+   *
+   * @return datacenter ID
+   */
+  public static long getDatacenterId() {
+    return DATACENTER_ID;
+  }
+
+  /**
+   * Gets current worker ID.
+   *
+   * @return worker ID
+   */
+  public static long getWorkerId() {
+    return WORKER_ID;
+  }
+
+  /**
+   * Gets maximum datacenter ID value.
+   *
+   * @return maximum datacenter ID
+   */
+  public static long getMaxDatacenterId() {
+    return MAX_DATACENTER_ID;
+  }
+
+  /**
+   * Gets maximum worker ID value.
+   *
+   * @return maximum worker ID
+   */
+  public static long getMaxWorkerId() {
+    return MAX_WORKER_ID;
+  }
+
+  /**
+   * Gets maximum sequence value.
+   *
+   * @return maximum sequence
+   */
+  public static long getMaxSequence() {
+    return MAX_SEQUENCE;
+  }
+
+  /**
+   * Prints current configuration information.
+   *
+   * @return configuration info string
+   */
+  public static String getConfigInfo() {
+    return String.format(
+        "SnowflakeIdGenerator Config: datacenterId=%d/%d, workerId=%d/%d, sequence=%d, epoch=%d",
+        DATACENTER_ID, MAX_DATACENTER_ID,
+        WORKER_ID, MAX_WORKER_ID,
+        MAX_SEQUENCE,
+        EPOCH
+    );
+  }
+
 }
