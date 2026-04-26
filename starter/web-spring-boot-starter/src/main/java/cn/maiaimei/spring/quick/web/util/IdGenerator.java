@@ -1,6 +1,7 @@
 package cn.maiaimei.spring.quick.web.util;
 
 import cn.maiaimei.common.core.constants.DateFormatConstants;
+import cn.maiaimei.common.core.exception.SystemException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -36,19 +37,30 @@ public final class IdGenerator {
    */
   private static final AtomicInteger ATOMIC_INTEGER = new AtomicInteger(0);
 
+  /**
+   * Last timestamp when ID was generated
+   */
   private static volatile long lastTimestamp = -1;
 
+  /**
+   * Private constructor to prevent instantiation.
+   */
   private IdGenerator() {
     throw new UnsupportedOperationException("Utility class cannot be instantiated");
   }
 
+  /**
+   * Generates a unique ID.
+   *
+   * @return unique ID as BigDecimal
+   */
   public static BigDecimal nextId() {
     long currentTimestamp = System.currentTimeMillis();
 
     synchronized (IdGenerator.class) {
       // Clock rollback detection
       if (currentTimestamp < lastTimestamp) {
-        throw new RuntimeException("Clock moved backwards. Refusing to generate ID for "
+        throw new SystemException("Clock moved backwards. Refusing to generate ID for "
             + (lastTimestamp - currentTimestamp) + " milliseconds");
       }
 

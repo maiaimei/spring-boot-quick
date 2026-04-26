@@ -1,6 +1,7 @@
 package cn.maiaimei.spring.quick.web.util;
 
 import cn.maiaimei.common.core.constants.DateFormatConstants;
+import cn.maiaimei.common.core.exception.SystemException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -68,6 +69,9 @@ public final class SnowflakeIdGenerator {
    */
   private static volatile long lastTimestamp = -1L;
 
+  /*
+    Static initializer to validate configuration.
+   */
   static {
     validateConfiguration();
   }
@@ -97,7 +101,7 @@ public final class SnowflakeIdGenerator {
    * Generates the next unique ID using Snowflake algorithm.
    *
    * @return unique ID as BigDecimal
-   * @throws RuntimeException if clock moves backwards
+   * @throws SystemException if clock moves backwards
    */
   public static BigDecimal nextId() {
     // Get current timestamp
@@ -115,11 +119,11 @@ public final class SnowflakeIdGenerator {
         }
         timestamp = System.currentTimeMillis();
         if (timestamp < lastTimestamp) {
-          throw new RuntimeException("Clock moved backwards. Refusing to generate ID for "
+          throw new SystemException("Clock moved backwards. Refusing to generate ID for "
               + offset + " milliseconds");
         }
       } else {
-        throw new RuntimeException("Clock moved backwards. Refusing to generate ID for "
+        throw new SystemException("Clock moved backwards. Refusing to generate ID for "
             + offset + " milliseconds");
       }
     }
