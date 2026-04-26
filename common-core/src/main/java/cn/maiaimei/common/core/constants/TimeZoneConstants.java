@@ -1,5 +1,8 @@
 package cn.maiaimei.common.core.constants;
 
+/**
+ * Time zone constants.
+ */
 public interface TimeZoneConstants {
 
   String UTC = "UTC";

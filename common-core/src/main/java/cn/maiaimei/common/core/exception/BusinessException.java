@@ -1,5 +1,8 @@
 package cn.maiaimei.common.core.exception;
 
+/**
+ * Business exception.
+ */
 public class BusinessException extends RuntimeException {
 
   public BusinessException(String message) {
