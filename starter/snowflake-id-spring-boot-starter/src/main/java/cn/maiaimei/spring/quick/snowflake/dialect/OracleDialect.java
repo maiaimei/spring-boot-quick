@@ -1,6 +1,6 @@
 package cn.maiaimei.spring.quick.snowflake.dialect;
 
-public class OracleSqlDialect implements SqlDialect {
+public class OracleDialect implements SqlDialect {
 
   @Override
   public String getCreateTableSql(String tableName) {

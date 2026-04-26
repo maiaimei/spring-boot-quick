@@ -1,4 +1,4 @@
-package cn.maiaimei.spring.quick.snowflake.util;
+package cn.maiaimei.spring.quick.snowflake.core;
 
 import cn.maiaimei.common.core.constants.DateFormatConstants;
 import cn.maiaimei.common.core.exception.SystemException;
@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>
  * Total: 1 + 41 + 5 + 5 + 12 = 64 bits
  */
-public final class IdGenerator {
+public final class SnowflakeIdGenerator {
 
   /**
    * Custom epoch (2024-01-01 00:00:00 UTC)
@@ -85,7 +85,7 @@ public final class IdGenerator {
   /**
    * Private constructor to prevent instantiation.
    */
-  private IdGenerator() {
+  private SnowflakeIdGenerator() {
     throw new UnsupportedOperationException("Utility class cannot be instantiated");
   }
 
@@ -149,7 +149,7 @@ public final class IdGenerator {
       }
     }
 
-    synchronized (IdGenerator.class) {
+    synchronized (SnowflakeIdGenerator.class) {
       if (timestamp == lastTimestamp) {
         // Same millisecond, increment sequence
         long sequence = SEQUENCE.incrementAndGet();

@@ -3,7 +3,7 @@ package cn.maiaimei.spring.quick.snowflake.constants;
 /**
  * Snowflake ID Generator constants.
  */
-public interface SnowflakeIdGeneratorContants {
+public interface IdGeneratorConstants {
 
   String APPLICATION_NAME = "${spring.application.name:unknown}";
   String SNOWFLAKE_ID_GENERATOR = "snowflake.id-generator";

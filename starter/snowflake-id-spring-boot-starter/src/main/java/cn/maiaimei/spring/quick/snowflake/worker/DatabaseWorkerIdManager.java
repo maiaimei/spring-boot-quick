@@ -1,11 +1,11 @@
-package cn.maiaimei.spring.quick.snowflake.manager;
+package cn.maiaimei.spring.quick.snowflake.worker;
 
 import cn.maiaimei.common.core.exception.SystemException;
-import cn.maiaimei.spring.quick.snowflake.config.TableInitializer;
+import cn.maiaimei.spring.quick.snowflake.autoconfigure.TableInitializer;
+import cn.maiaimei.spring.quick.snowflake.core.SnowflakeIdGenerator;
 import cn.maiaimei.spring.quick.snowflake.dialect.SqlDialect;
 import cn.maiaimei.spring.quick.snowflake.dialect.SqlDialectFactory;
-import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdGeneratorProperties;
-import cn.maiaimei.spring.quick.snowflake.util.IdGenerator;
+import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdProperties;
 import jakarta.annotation.PreDestroy;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Database Snowflake ID Manager.
  */
 @Slf4j
-public class DatabaseSnowflakeIdManager implements ApplicationRunner {
+public class DatabaseWorkerIdManager implements WorkerIdManager, ApplicationRunner {
 
   /**
    * JdbcTemplate.
@@ -30,7 +30,7 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner {
   /**
    * Snowflake ID Generator properties.
    */
-  private final SnowflakeIdGeneratorProperties properties;
+  private final SnowflakeIdProperties properties;
 
   /**
    * Application name.
@@ -64,18 +64,18 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner {
    * @param properties      Snowflake ID Generator properties
    * @param applicationName Application name
    */
-  public DatabaseSnowflakeIdManager(
+  public DatabaseWorkerIdManager(
       JdbcTemplate jdbcTemplate,
-      SnowflakeIdGeneratorProperties properties,
+      SnowflakeIdProperties properties,
       String applicationName) {
     this.jdbcTemplate = jdbcTemplate;
     this.properties = properties;
     this.applicationName = applicationName;
     this.instanceId = UUID.randomUUID().toString();
     this.sqlDialect = SqlDialectFactory.getDialect(
-        properties.getDatabase().getDatabaseType(),
-        properties.getDatabase().getCustomCreateTableSql(),
-        properties.getDatabase().getCustomFindAvailableWorkerSql());
+        properties.getDatabaseConfig().getDatabaseType(),
+        properties.getDatabaseConfig().getCustomCreateTableSql(),
+        properties.getDatabaseConfig().getCustomFindAvailableWorkerSql());
   }
 
   /**
@@ -85,24 +85,44 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner {
    */
   @Override
   public void run(ApplicationArguments args) {
+    initialize();
+  }
+
+  @Override
+  public void initialize() {
     initializeTable();
     allocateWorkerIds();
-    IdGenerator.configure(datacenterId, workerId);
+    SnowflakeIdGenerator.configure(datacenterId, workerId);
     log.info("Snowflake ID Manager initialized: datacenterId={}, workerId={}, instanceId={}",
         datacenterId, workerId, instanceId);
+  }
+
+  @PreDestroy
+  @Override
+  public void release() {
+    try {
+      String sql = String.format(
+          "UPDATE %s SET status = 'RELEASED' WHERE instance_id = ?",
+          properties.getDatabaseConfig().getTableName()
+      );
+      jdbcTemplate.update(sql, instanceId);
+      log.info("Released worker IDs: datacenterId={}, workerId={}", datacenterId, workerId);
+    } catch (Exception e) {
+      log.error("Failed to release worker IDs", e);
+    }
   }
 
   /**
    * Initialize snowflake worker allocation table.
    */
   private void initializeTable() {
-    if (properties.getDatabase().isAutoCreateTable()) {
+    if (properties.getDatabaseConfig().isAutoCreateTable()) {
       TableInitializer initializer = new TableInitializer(
           jdbcTemplate,
-          properties.getDatabase().getTableName(),
-          properties.getDatabase().getDatabaseType(),
-          properties.getDatabase().getCustomCreateTableSql(),
-          properties.getDatabase().getCustomFindAvailableWorkerSql()
+          properties.getDatabaseConfig().getTableName(),
+          properties.getDatabaseConfig().getDatabaseType(),
+          properties.getDatabaseConfig().getCustomCreateTableSql(),
+          properties.getDatabaseConfig().getCustomFindAvailableWorkerSql()
       );
       initializer.initialize();
     }
@@ -115,7 +135,7 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner {
     try {
       String selectSql = String.format(
           "SELECT datacenter_id, worker_id FROM %s WHERE application_name = ? AND instance_id = ? AND status = 'ACTIVE'",
-          properties.getDatabase().getTableName()
+          properties.getDatabaseConfig().getTableName()
       );
 
       Map<String, Object> result = jdbcTemplate.queryForMap(selectSql, applicationName, instanceId);
@@ -139,7 +159,8 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner {
    */
   private void allocateNewWorkerIds() {
     try {
-      String querySql = sqlDialect.findAvailableWorkerSql(properties.getDatabase().getTableName());
+      String querySql = sqlDialect.findAvailableWorkerSql(
+          properties.getDatabaseConfig().getTableName());
       var result = jdbcTemplate.queryForMap(querySql);
       this.datacenterId = ((Number) Objects.requireNonNull(
           result.get("datacenter_id"))).longValue();
@@ -147,7 +168,7 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner {
 
       String insertSql = String.format(
           "INSERT INTO %s (application_name, instance_id, datacenter_id, worker_id, status, last_heartbeat) VALUES (?, ?, ?, ?, 'ACTIVE', ?)",
-          properties.getDatabase().getTableName()
+          properties.getDatabaseConfig().getTableName()
       );
       jdbcTemplate.update(insertSql, applicationName, instanceId,
           datacenterId, workerId, LocalDateTime.now());
@@ -164,26 +185,9 @@ public class DatabaseSnowflakeIdManager implements ApplicationRunner {
   private void updateHeartbeat() {
     String sql = String.format(
         "UPDATE %s SET last_heartbeat = ? WHERE instance_id = ?",
-        properties.getDatabase().getTableName()
+        properties.getDatabaseConfig().getTableName()
     );
     jdbcTemplate.update(sql, LocalDateTime.now(), instanceId);
-  }
-
-  /**
-   * Release worker IDs.
-   */
-  @PreDestroy
-  public void releaseWorkerIds() {
-    try {
-      String sql = String.format(
-          "UPDATE %s SET status = 'RELEASED' WHERE instance_id = ?",
-          properties.getDatabase().getTableName()
-      );
-      jdbcTemplate.update(sql, instanceId);
-      log.info("Released worker IDs: datacenterId={}, workerId={}", datacenterId, workerId);
-    } catch (Exception e) {
-      log.error("Failed to release worker IDs", e);
-    }
   }
 
 }

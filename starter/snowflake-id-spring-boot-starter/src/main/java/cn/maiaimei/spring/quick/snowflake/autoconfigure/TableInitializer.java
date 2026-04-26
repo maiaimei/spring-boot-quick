@@ -1,4 +1,4 @@
-package cn.maiaimei.spring.quick.snowflake.config;
+package cn.maiaimei.spring.quick.snowflake.autoconfigure;
 
 import cn.maiaimei.common.core.exception.SystemException;
 import cn.maiaimei.spring.quick.snowflake.dialect.SqlDialect;

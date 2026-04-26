@@ -1,5 +1,6 @@
 package cn.maiaimei.spring.quick.snowflake.util;
 
+import cn.maiaimei.spring.quick.snowflake.core.SnowflakeIdGenerator;
 import java.math.BigDecimal;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
@@ -14,18 +15,18 @@ public class IdGeneratorTest {
     System.setProperty("snowflake.worker-id", "1");
 
     // Generate a unique ID
-    final BigDecimal id = IdGenerator.nextId();
+    final BigDecimal id = SnowflakeIdGenerator.nextId();
     // Convert the ID to a long value for component extraction
     final long idAsLong = id.longValue();
     // Extract components from the ID
-    final long timestamp = IdGenerator.extractTimestamp(idAsLong);
-    final long datacenterId = IdGenerator.extractDatacenterId(idAsLong);
-    final long workerId = IdGenerator.extractWorkerId(idAsLong);
-    final long sequence = IdGenerator.extractSequence(idAsLong);
+    final long timestamp = SnowflakeIdGenerator.extractTimestamp(idAsLong);
+    final long datacenterId = SnowflakeIdGenerator.extractDatacenterId(idAsLong);
+    final long workerId = SnowflakeIdGenerator.extractWorkerId(idAsLong);
+    final long sequence = SnowflakeIdGenerator.extractSequence(idAsLong);
     // Print the components
     log.info("id: {}", id);
     log.info("timestamp: {}, formatTimestamp: {}", timestamp,
-        IdGenerator.formatTimestamp(timestamp));
+        SnowflakeIdGenerator.formatTimestamp(timestamp));
     log.info("datacenterId: {}", datacenterId);
     log.info("workerId: {}", workerId);
     log.info("sequence: {}", sequence);

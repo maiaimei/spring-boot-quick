@@ -1,6 +1,6 @@
 package cn.maiaimei.spring.quick.snowflake.dialect;
 
-public class H2SqlDialect implements SqlDialect {
+public class MySqlDialect implements SqlDialect {
 
   @Override
   public String getCreateTableSql(String tableName) {
@@ -13,10 +13,12 @@ public class H2SqlDialect implements SqlDialect {
             worker_id INT NOT NULL,
             status VARCHAR(20) DEFAULT 'ACTIVE',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             last_heartbeat TIMESTAMP,
-            CONSTRAINT uk_dc_worker UNIQUE (datacenter_id, worker_id)
-        )
+            UNIQUE KEY uk_dc_worker (datacenter_id, worker_id),
+            INDEX idx_status (status),
+            INDEX idx_heartbeat (last_heartbeat)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Snowflake worker allocation table'
         """.formatted(tableName);
   }
 

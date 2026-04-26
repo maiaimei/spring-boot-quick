@@ -1,7 +1,8 @@
-package cn.maiaimei.spring.quick.snowflake.manager;
+package cn.maiaimei.spring.quick.snowflake.worker;
 
-import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdGeneratorProperties;
-import cn.maiaimei.spring.quick.snowflake.util.IdGenerator;
+import cn.maiaimei.spring.quick.snowflake.core.SnowflakeIdGenerator;
+import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdProperties;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -10,7 +11,7 @@ import org.springframework.boot.ApplicationRunner;
  * Static Snowflake ID Manager.
  */
 @Slf4j
-public class StaticSnowflakeIdManager implements ApplicationRunner {
+public class StaticWorkerIdManager implements WorkerIdManager, ApplicationRunner {
 
   /**
    * Datacenter ID.
@@ -27,7 +28,7 @@ public class StaticSnowflakeIdManager implements ApplicationRunner {
    *
    * @param properties Snowflake ID Generator properties
    */
-  public StaticSnowflakeIdManager(SnowflakeIdGeneratorProperties properties) {
+  public StaticWorkerIdManager(SnowflakeIdProperties properties) {
     this.datacenterId = properties.getStaticConfig().getDatacenterId();
     this.workerId = properties.getStaticConfig().getWorkerId();
   }
@@ -39,9 +40,19 @@ public class StaticSnowflakeIdManager implements ApplicationRunner {
    */
   @Override
   public void run(ApplicationArguments args) {
-    IdGenerator.configure(datacenterId, workerId);
+    initialize();
+  }
+
+  @Override
+  public void initialize() {
+    SnowflakeIdGenerator.configure(datacenterId, workerId);
     log.info("Snowflake ID Manager initialized in STATIC mode: datacenterId={}, workerId={}",
         datacenterId, workerId);
   }
 
+  @PreDestroy
+  @Override
+  public void release() {
+    log.info("Static WorkerIdManager released");
+  }
 }

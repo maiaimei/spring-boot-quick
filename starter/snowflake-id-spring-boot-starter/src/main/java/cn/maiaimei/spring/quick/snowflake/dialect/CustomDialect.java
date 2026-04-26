@@ -1,11 +1,11 @@
 package cn.maiaimei.spring.quick.snowflake.dialect;
 
-public class CustomSqlDialect implements SqlDialect {
+public class CustomDialect implements SqlDialect {
 
   private final String customCreateTableSql;
   private final String customFindAvailableWorkerSql;
 
-  public CustomSqlDialect(String customCreateTableSql, String customFindAvailableWorkerSql) {
+  public CustomDialect(String customCreateTableSql, String customFindAvailableWorkerSql) {
     this.customCreateTableSql = customCreateTableSql;
     this.customFindAvailableWorkerSql = customFindAvailableWorkerSql;
   }

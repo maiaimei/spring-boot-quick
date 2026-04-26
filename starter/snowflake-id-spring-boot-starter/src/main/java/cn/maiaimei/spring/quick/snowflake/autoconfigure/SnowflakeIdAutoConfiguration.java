@@ -1,14 +1,14 @@
-package cn.maiaimei.spring.quick.snowflake.config;
+package cn.maiaimei.spring.quick.snowflake.autoconfigure;
 
 import static cn.maiaimei.common.core.constants.StringConstants.TRUE;
-import static cn.maiaimei.spring.quick.snowflake.constants.SnowflakeIdGeneratorContants.APPLICATION_NAME;
-import static cn.maiaimei.spring.quick.snowflake.constants.SnowflakeIdGeneratorContants.SNOWFLAKE_ID_GENERATOR_ENABLED;
-import static cn.maiaimei.spring.quick.snowflake.constants.SnowflakeIdGeneratorContants.SNOWFLAKE_ID_GENERATOR_MODE;
-import static cn.maiaimei.spring.quick.snowflake.constants.SnowflakeIdGeneratorContants.SNOWFLAKE_ID_GENERATOR_MODE_DATABASE;
-import static cn.maiaimei.spring.quick.snowflake.constants.SnowflakeIdGeneratorContants.SNOWFLAKE_ID_GENERATOR_MODE_STATIC;
-import cn.maiaimei.spring.quick.snowflake.manager.DatabaseSnowflakeIdManager;
-import cn.maiaimei.spring.quick.snowflake.manager.StaticSnowflakeIdManager;
-import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdGeneratorProperties;
+import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.APPLICATION_NAME;
+import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.SNOWFLAKE_ID_GENERATOR_ENABLED;
+import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.SNOWFLAKE_ID_GENERATOR_MODE;
+import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.SNOWFLAKE_ID_GENERATOR_MODE_DATABASE;
+import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.SNOWFLAKE_ID_GENERATOR_MODE_STATIC;
+import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdProperties;
+import cn.maiaimei.spring.quick.snowflake.worker.DatabaseWorkerIdManager;
+import cn.maiaimei.spring.quick.snowflake.worker.StaticWorkerIdManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -24,9 +24,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 @Slf4j
 @Configuration
-@EnableConfigurationProperties(SnowflakeIdGeneratorProperties.class)
+@EnableConfigurationProperties(SnowflakeIdProperties.class)
 @ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_ENABLED, havingValue = TRUE, matchIfMissing = true)
-public class SnowflakeIdGeneratorAutoConfiguration {
+public class SnowflakeIdAutoConfiguration {
 
   /**
    * Application name.
@@ -41,11 +41,11 @@ public class SnowflakeIdGeneratorAutoConfiguration {
   @ConditionalOnMissingBean
   @ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_MODE, havingValue = SNOWFLAKE_ID_GENERATOR_MODE_DATABASE, matchIfMissing = true)
   @ConditionalOnClass(JdbcTemplate.class)
-  public DatabaseSnowflakeIdManager databaseSnowflakeIdManager(
+  public DatabaseWorkerIdManager databaseSnowflakeIdManager(
       JdbcTemplate jdbcTemplate,
-      SnowflakeIdGeneratorProperties properties) {
+      SnowflakeIdProperties properties) {
     log.info("Configuring Snowflake ID Generator in DATABASE mode");
-    return new DatabaseSnowflakeIdManager(jdbcTemplate, properties, applicationName);
+    return new DatabaseWorkerIdManager(jdbcTemplate, properties, applicationName);
   }
 
   /**
@@ -54,9 +54,9 @@ public class SnowflakeIdGeneratorAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean
   @ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_MODE, havingValue = SNOWFLAKE_ID_GENERATOR_MODE_STATIC)
-  public StaticSnowflakeIdManager staticSnowflakeIdManager(
-      SnowflakeIdGeneratorProperties properties) {
+  public StaticWorkerIdManager staticSnowflakeIdManager(
+      SnowflakeIdProperties properties) {
     log.info("Configuring Snowflake ID Generator in STATIC mode");
-    return new StaticSnowflakeIdManager(properties);
+    return new StaticWorkerIdManager(properties);
   }
 }
