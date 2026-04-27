@@ -1,6 +1,7 @@
 package cn.maiaimei.spring.quick.snowflake.core;
 
 import cn.maiaimei.common.core.constants.DateFormatConstants;
+import cn.maiaimei.common.core.constants.StringConstants;
 import cn.maiaimei.common.core.exception.SystemException;
 
 import java.math.BigDecimal;
@@ -9,6 +10,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.atomic.AtomicLong;
+
+import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.*;
 
 /**
  * Utility class for generating unique IDs based on Snowflake algorithm.
@@ -53,22 +56,27 @@ public final class IdGenerator {
      * Default Datacenter ID and Worker ID from system properties or environment variables.
      */
     private static final long DEFAULT_DATACENTER_ID = Long.parseLong(
-            System.getProperty("snowflake.datacenter-id",
-                    System.getenv("SNOWFLAKE_DATACENTER_ID") != null ? System.getenv(
-                            "SNOWFLAKE_DATACENTER_ID") : "0"));
+            System.getProperty(PROP_SNOWFLAKE_DATACENTER_ID,
+                    System.getenv(ENV_SNOWFLAKE_DATACENTER_ID) != null ? System.getenv(ENV_SNOWFLAKE_DATACENTER_ID)
+                            : StringConstants.ZERO));
     private static final long DEFAULT_WORKER_ID = Long.parseLong(
-            System.getProperty("snowflake.worker-id",
-                    System.getenv("SNOWFLAKE_WORKER_ID") != null ? System.getenv("SNOWFLAKE_WORKER_ID")
-                            : "0"));
+            System.getProperty(PROP_SNOWFLAKE_WORKER_ID,
+                    System.getenv(ENV_SNOWFLAKE_WORKER_ID) != null ? System.getenv(ENV_SNOWFLAKE_WORKER_ID)
+                            : StringConstants.ZERO));
+
     /**
      * Atomic counter for sequence number
      */
     private static final AtomicLong SEQUENCE = new AtomicLong(0);
+
+    private static final Object LOCK = new Object();
+
     /**
-     * Current Datacenter ID and Worker ID (can be overridden by managers).
+     * Datacenter ID and Worker ID.
      */
     private static volatile long datacenterId = DEFAULT_DATACENTER_ID;
     private static volatile long workerId = DEFAULT_WORKER_ID;
+
     /**
      * Last timestamp when ID was generated
      */
@@ -101,8 +109,7 @@ public final class IdGenerator {
     private static void validateConfiguration(long dcId, long wkId) {
         if (dcId < 0 || dcId > MAX_DATACENTER_ID) {
             throw new IllegalArgumentException(
-                    String.format("Datacenter ID must be between 0 and %d, got: %d", MAX_DATACENTER_ID,
-                            dcId));
+                    String.format("Datacenter ID must be between 0 and %d, got: %d", MAX_DATACENTER_ID, dcId));
         }
         if (wkId < 0 || wkId > MAX_WORKER_ID) {
             throw new IllegalArgumentException(
@@ -111,37 +118,22 @@ public final class IdGenerator {
     }
 
     /**
-     * Generates the next unique ID using Snowflake algorithm.
+     * Generates the unique ID using Snowflake algorithm.
      *
      * @return unique ID as BigDecimal
      * @throws SystemException if clock moves backwards
      */
-    public static BigDecimal nextId() {
-        // Get current timestamp
-        long timestamp = System.currentTimeMillis();
+    public static BigDecimal getId() {
+        synchronized (LOCK) {
+            // Get current timestamp
+            long timestamp = System.currentTimeMillis();
 
-        // Clock rollback detection
-        if (timestamp < lastTimestamp) {
-            long offset = lastTimestamp - timestamp;
-            if (offset <= 5) {
-                // Wait for clock to catch up (tolerance within 5ms)
-                try {
-                    Thread.sleep(offset << 1);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                timestamp = System.currentTimeMillis();
-                if (timestamp < lastTimestamp) {
-                    throw new SystemException("Clock moved backwards. Refusing to generate ID for "
-                            + offset + " milliseconds");
-                }
-            } else {
-                throw new SystemException("Clock moved backwards. Refusing to generate ID for "
-                        + offset + " milliseconds");
+            // Clock rollback detection
+            if (timestamp < lastTimestamp) {
+                throw new SystemException(String.format("Clock moved backwards. Refusing to generate ID for %d milliseconds"
+                        , lastTimestamp - timestamp));
             }
-        }
 
-        synchronized (IdGenerator.class) {
             if (timestamp == lastTimestamp) {
                 // Same millisecond, increment sequence
                 long sequence = SEQUENCE.incrementAndGet();
@@ -150,6 +142,7 @@ public final class IdGenerator {
                     do {
                         timestamp = System.currentTimeMillis();
                     } while (timestamp <= lastTimestamp);
+                    // Reset sequence for new millisecond
                     SEQUENCE.set(0);
                 }
             } else {
@@ -157,6 +150,7 @@ public final class IdGenerator {
                 SEQUENCE.set(0);
             }
 
+            // Update last timestamp
             lastTimestamp = timestamp;
 
             // Build the ID
@@ -219,8 +213,7 @@ public final class IdGenerator {
         return LocalDateTime.ofInstant(
                 Instant.ofEpochMilli(timestamp),
                 ZoneId.systemDefault()
-        ).format(
-                DateTimeFormatter.ofPattern(DateFormatConstants.DATE_TIME_WITH_MILLIS_WITHOUT_SEPARATOR));
+        ).format(DateTimeFormatter.ofPattern(DateFormatConstants.DATE_TIME_WITH_MILLIS_WITHOUT_SEPARATOR));
     }
 
     /**
@@ -292,8 +285,7 @@ public final class IdGenerator {
      * @return configuration info string
      */
     public static String getConfigInfo() {
-        return String.format(
-                "SnowflakeIdGenerator Config: datacenterId=%d/%d, workerId=%d/%d, sequence=%d, epoch=%d",
+        return String.format("datacenterId=%d/%d, workerId=%d/%d, sequence=%d, epoch=%d",
                 datacenterId, MAX_DATACENTER_ID,
                 workerId, MAX_WORKER_ID,
                 MAX_SEQUENCE,

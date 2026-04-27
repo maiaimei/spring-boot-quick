@@ -1,36 +1,30 @@
 package cn.maiaimei.spring.quick.snowflake.worker;
 
+import cn.maiaimei.spring.quick.snowflake.autoconfigure.properties.SnowflakeIdGeneratorProperties;
 import cn.maiaimei.spring.quick.snowflake.core.IdGenerator;
-import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdProperties;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 
 /**
- * Static Snowflake ID Manager.
+ * Static manger that directly uses configured datacenter ID and worker ID without any dynamic allocation or coordination.
  */
 @Slf4j
 public class StaticWorkerIdManager implements WorkerIdManager, ApplicationRunner {
 
     /**
-     * Datacenter ID.
+     * Snowflake ID Generator properties.
      */
-    private final long datacenterId;
-
-    /**
-     * Worker ID.
-     */
-    private final long workerId;
+    private final SnowflakeIdGeneratorProperties properties;
 
     /**
      * Constructor for Static Snowflake ID Manager.
      *
      * @param properties Snowflake ID Generator properties
      */
-    public StaticWorkerIdManager(SnowflakeIdProperties properties) {
-        this.datacenterId = properties.getStaticConfig().getDatacenterId();
-        this.workerId = properties.getStaticConfig().getWorkerId();
+    public StaticWorkerIdManager(SnowflakeIdGeneratorProperties properties) {
+        this.properties = properties;
     }
 
     /**
@@ -45,14 +39,16 @@ public class StaticWorkerIdManager implements WorkerIdManager, ApplicationRunner
 
     @Override
     public void initialize() {
+        log.info("Initializing Static WorkerIdManager...");
+        final long datacenterId = properties.getStaticConfig().getDatacenterId();
+        final long workerId = properties.getStaticConfig().getWorkerId();
         IdGenerator.configure(datacenterId, workerId);
-        log.info("Snowflake ID Manager initialized in STATIC mode: datacenterId={}, workerId={}",
-                datacenterId, workerId);
+        log.info("Snowflake ID Generator configured: {}", IdGenerator.getConfigInfo());
     }
 
     @PreDestroy
     @Override
     public void release() {
-        log.info("Static WorkerIdManager released");
+        log.info("Releasing Static WorkerIdManager...");
     }
 }

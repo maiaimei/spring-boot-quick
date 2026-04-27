@@ -1,6 +1,6 @@
 package cn.maiaimei.spring.quick.snowflake.autoconfigure;
 
-import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdProperties;
+import cn.maiaimei.spring.quick.snowflake.autoconfigure.properties.SnowflakeIdGeneratorProperties;
 import cn.maiaimei.spring.quick.snowflake.worker.DatabaseWorkerIdManager;
 import cn.maiaimei.spring.quick.snowflake.worker.StaticWorkerIdManager;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +21,7 @@ import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.
  */
 @Slf4j
 @Configuration
-@EnableConfigurationProperties(SnowflakeIdProperties.class)
+@EnableConfigurationProperties(SnowflakeIdGeneratorProperties.class)
 @ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_ENABLED, havingValue = TRUE, matchIfMissing = true)
 public class SnowflakeIdGeneratorAutoConfiguration {
 
@@ -38,10 +38,9 @@ public class SnowflakeIdGeneratorAutoConfiguration {
     @ConditionalOnMissingBean
     @ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_MODE, havingValue = SNOWFLAKE_ID_GENERATOR_MODE_DATABASE, matchIfMissing = true)
     @ConditionalOnClass(JdbcTemplate.class)
-    public DatabaseWorkerIdManager databaseSnowflakeIdManager(
-            JdbcTemplate jdbcTemplate,
-            SnowflakeIdProperties properties) {
-        log.info("Configuring Snowflake ID Generator in DATABASE mode");
+    public DatabaseWorkerIdManager databaseWorkerIdManager(
+            SnowflakeIdGeneratorProperties properties,
+            JdbcTemplate jdbcTemplate) {
         return new DatabaseWorkerIdManager(jdbcTemplate, properties, applicationName);
     }
 
@@ -51,9 +50,8 @@ public class SnowflakeIdGeneratorAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_MODE, havingValue = SNOWFLAKE_ID_GENERATOR_MODE_STATIC)
-    public StaticWorkerIdManager staticSnowflakeIdManager(
-            SnowflakeIdProperties properties) {
-        log.info("Configuring Snowflake ID Generator in STATIC mode");
+    public StaticWorkerIdManager staticWorkerIdManager(
+            SnowflakeIdGeneratorProperties properties) {
         return new StaticWorkerIdManager(properties);
     }
 }

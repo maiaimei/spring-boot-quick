@@ -16,7 +16,7 @@ public class IdGeneratorTest {
         System.setProperty("snowflake.worker-id", "1");
 
         // Generate a unique ID
-        final BigDecimal id = IdGenerator.nextId();
+        final BigDecimal id = IdGenerator.getId();
         // Convert the ID to a long value for component extraction
         final long idAsLong = id.longValue();
         // Extract components from the ID

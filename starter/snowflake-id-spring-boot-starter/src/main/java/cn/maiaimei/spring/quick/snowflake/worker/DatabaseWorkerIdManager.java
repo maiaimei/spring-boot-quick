@@ -2,10 +2,10 @@ package cn.maiaimei.spring.quick.snowflake.worker;
 
 import cn.maiaimei.common.core.exception.SystemException;
 import cn.maiaimei.spring.quick.snowflake.autoconfigure.TableInitializer;
+import cn.maiaimei.spring.quick.snowflake.autoconfigure.properties.SnowflakeIdGeneratorProperties;
 import cn.maiaimei.spring.quick.snowflake.core.IdGenerator;
 import cn.maiaimei.spring.quick.snowflake.dialect.SqlDialect;
 import cn.maiaimei.spring.quick.snowflake.dialect.SqlDialectFactory;
-import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdProperties;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -31,7 +31,7 @@ public class DatabaseWorkerIdManager implements WorkerIdManager, ApplicationRunn
     /**
      * Snowflake ID Generator properties.
      */
-    private final SnowflakeIdProperties properties;
+    private final SnowflakeIdGeneratorProperties properties;
 
     /**
      * Application name.
@@ -67,7 +67,7 @@ public class DatabaseWorkerIdManager implements WorkerIdManager, ApplicationRunn
      */
     public DatabaseWorkerIdManager(
             JdbcTemplate jdbcTemplate,
-            SnowflakeIdProperties properties,
+            SnowflakeIdGeneratorProperties properties,
             String applicationName) {
         this.jdbcTemplate = jdbcTemplate;
         this.properties = properties;
