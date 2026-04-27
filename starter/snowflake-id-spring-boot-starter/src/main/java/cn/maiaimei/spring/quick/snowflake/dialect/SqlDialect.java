@@ -2,11 +2,11 @@ package cn.maiaimei.spring.quick.snowflake.dialect;
 
 public interface SqlDialect {
 
-  String getCreateTableSql(String tableName);
+    String getCreateTableSql(String tableName);
 
-  String findAvailableWorkerSql(String tableName);
+    String findAvailableWorkerSql(String tableName);
 
-  default String getTableName() {
-    return "snowflake_worker_allocation";
-  }
+    default String getTableName() {
+        return "snowflake_worker_allocation";
+    }
 }

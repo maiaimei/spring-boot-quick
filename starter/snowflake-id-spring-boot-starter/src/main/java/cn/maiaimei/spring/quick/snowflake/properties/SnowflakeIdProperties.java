@@ -1,9 +1,10 @@
 package cn.maiaimei.spring.quick.snowflake.properties;
 
-import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.SNOWFLAKE_ID_GENERATOR;
 import cn.maiaimei.spring.quick.snowflake.enums.IDGeneratorMode;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.SNOWFLAKE_ID_GENERATOR;
 
 /**
  * Snowflake ID Generator properties.
@@ -12,24 +13,24 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = SNOWFLAKE_ID_GENERATOR)
 public class SnowflakeIdProperties {
 
-  /**
-   * Enable Snowflake ID Generator.
-   */
-  private boolean enabled = true;
+    /**
+     * Enable Snowflake ID Generator.
+     */
+    private boolean enabled = true;
 
-  /**
-   * ID Generator mode.
-   */
-  private IDGeneratorMode mode = IDGeneratorMode.DATABASE;
+    /**
+     * ID Generator mode.
+     */
+    private IDGeneratorMode mode = IDGeneratorMode.DATABASE;
 
-  /**
-   * Database configuration.
-   */
-  private DatabaseConfigProperties databaseConfig = new DatabaseConfigProperties();
+    /**
+     * Database configuration.
+     */
+    private DatabaseConfigProperties databaseConfig = new DatabaseConfigProperties();
 
-  /**
-   * Static configuration.
-   */
-  private StaticConfigProperties staticConfig = new StaticConfigProperties();
+    /**
+     * Static configuration.
+     */
+    private StaticConfigProperties staticConfig = new StaticConfigProperties();
 
 }

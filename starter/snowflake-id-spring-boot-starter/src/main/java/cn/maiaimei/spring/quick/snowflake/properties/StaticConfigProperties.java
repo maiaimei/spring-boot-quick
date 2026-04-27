@@ -5,13 +5,13 @@ import lombok.Data;
 @Data
 public class StaticConfigProperties {
 
-  /**
-   * Datacenter ID.
-   */
-  private long datacenterId = 0;
+    /**
+     * Datacenter ID.
+     */
+    private long datacenterId = 0;
 
-  /**
-   * Worker ID.
-   */
-  private long workerId = 0;
+    /**
+     * Worker ID.
+     */
+    private long workerId = 0;
 }

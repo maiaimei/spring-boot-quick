@@ -1,0 +1,59 @@
+package cn.maiaimei.spring.quick.snowflake.autoconfigure;
+
+import cn.maiaimei.spring.quick.snowflake.properties.SnowflakeIdProperties;
+import cn.maiaimei.spring.quick.snowflake.worker.DatabaseWorkerIdManager;
+import cn.maiaimei.spring.quick.snowflake.worker.StaticWorkerIdManager;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import static cn.maiaimei.common.core.constants.StringConstants.TRUE;
+import static cn.maiaimei.spring.quick.snowflake.constants.IdGeneratorConstants.*;
+
+/**
+ * Snowflake ID Generator Auto Configuration.
+ */
+@Slf4j
+@Configuration
+@EnableConfigurationProperties(SnowflakeIdProperties.class)
+@ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_ENABLED, havingValue = TRUE, matchIfMissing = true)
+public class SnowflakeIdGeneratorAutoConfiguration {
+
+    /**
+     * Application name.
+     */
+    @Value(APPLICATION_NAME)
+    private String applicationName;
+
+    /**
+     * Database Snowflake ID Manager.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_MODE, havingValue = SNOWFLAKE_ID_GENERATOR_MODE_DATABASE, matchIfMissing = true)
+    @ConditionalOnClass(JdbcTemplate.class)
+    public DatabaseWorkerIdManager databaseSnowflakeIdManager(
+            JdbcTemplate jdbcTemplate,
+            SnowflakeIdProperties properties) {
+        log.info("Configuring Snowflake ID Generator in DATABASE mode");
+        return new DatabaseWorkerIdManager(jdbcTemplate, properties, applicationName);
+    }
+
+    /**
+     * Static Snowflake ID Manager.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnProperty(name = SNOWFLAKE_ID_GENERATOR_MODE, havingValue = SNOWFLAKE_ID_GENERATOR_MODE_STATIC)
+    public StaticWorkerIdManager staticSnowflakeIdManager(
+            SnowflakeIdProperties properties) {
+        log.info("Configuring Snowflake ID Generator in STATIC mode");
+        return new StaticWorkerIdManager(properties);
+    }
+}
